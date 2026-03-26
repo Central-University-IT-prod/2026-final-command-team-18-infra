@@ -1,0 +1,64 @@
+services:
+  frontend:
+    image: example.com/team-18/frontend:${FRONT_TAG:-latest}
+    ports:
+      - "127.0.0.1:8081:80"
+    restart: unless-stopped
+    # deploy:
+    #   update_config:
+    #     failure_action: rollback
+    #     monitor: 20s
+
+  backend:
+    image: example.com/team-18/backend:${BACK_TAG:-latest}
+    env_file:
+      - .env
+    environment:
+      - ML_SERVER_ADDRESS=https://example.com/ml/v1
+      - DB_HOST=postgres
+      - DB_USER=prod
+      - DB_NAME=prod
+      - DB_PORT=5432
+      - DB_PASSWORD=prodprod
+      - ENVIRONMENT=prod
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - ALLOWED_ORIGINS=*
+      - SERVER_ADDR=0.0.0.0:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    # deploy:
+    #   update_config:
+    #     failure_action: rollback
+    #     monitor: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ml:
+  #   image: example.com/team-18/ml:${ML_TAG:-latest}
+  #   deploy:
+  #     placement:
+  #       constraints:
+  #         - "node.labels.type==gpu" # ML server
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: prod
+      POSTGRES_PASSWORD: prodprod
+      POSTGRES_DB: prod
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prod -d prod"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+

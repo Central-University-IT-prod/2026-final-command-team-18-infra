@@ -1,0 +1,20 @@
+services:
+  ml:
+    image: example.com/team-18/ml:${ML_TAG:-latest}
+    platform: linux/amd64
+    gpus: all
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      SENTENCE_TRANSFORMERS_HOME: /root/.cache/huggingface
+      PROD_PIPELINE_ENCODER_LOCAL_FILES_ONLY: "1"
+      PROD_PIPELINE_ARTIFACTS_DIR: /app/model_bundle
+      PROD_PIPELINE_ENCODER_MODEL: ${PROD_PIPELINE_ENCODER_MODEL:-intfloat/multilingual-e5-large-instruct}
+      PROD_PIPELINE_HOST: 0.0.0.0
+      PROD_PIPELINE_PORT: "8000"
+      PROD_PIPELINE_EVENT_CLUSTER_DISTANCE_THRESHOLD: 0.1
+    ports:
+      - "8088:8000"
+    volumes:
+      - ${MODEL_BUNDLE_PATH:-/home/ubuntu/model_bundle}:/app/model_bundle:ro
+      - ${HF_CACHE_PATH:-/home/ubuntu/hf_cache}:/root/.cache/huggingface
+    restart: unless-stopped
